@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jisajili - Kukodisha Gari Zanzibar</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="navbar">
+        <h1>Kukodisha Gari Zanzibar</h1>
+        <nav>
+            <a href="login.html">Ingia</a>
+            <a href="home.html">Nyumbani</a>
+        </nav>
+    </div>
+
+    <div class="container auth-card">
+        <div class="card">
+            <h2>Jisajili Akaunti</h2>
+            <div id="alert" class="alert"></div>
+            <form id="registerForm">
+                <div class="form-group">
+                    <label for="fullName">Jina Kamili</label>
+                    <input type="text" id="fullName" required placeholder="Weka jina lako kamili">
+                </div>
+                <div class="form-group">
+                    <label for="email">Barua Pepe</label>
+                    <input type="email" id="email" required placeholder="mfano@barua.com">
+                </div>
+                <div class="form-group">
+                    <label for="password">Nenosiri</label>
+                    <input type="password" id="password" required placeholder="Weka nenosiri lako">
+                </div>
+                <div class="form-group">
+                    <label for="phone">Nambari ya Simu</label>
+                    <input type="tel" id="phone" required placeholder="+255 7XX XXX XXX">
+                </div>
+                <div class="form-group">
+                    <label for="role">Aina ya Akaunti</label>
+                    <select id="role" required>
+                        <option value="USER">Mtumiaji (USER)</option>
+                        <option value="ADMIN">Msimamizi (ADMIN)</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-block">Jisajili</button>
+            </form>
+            <p class="link-text">Tayari una akaunti? <a href="login.html">Ingia hapa</a></p>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>&copy; 2026 Kukodisha Gari Zanzibar. Haki zote zimehifadhiwa.</p>
+    </div>
+
+    <script>
+        const API = 'http://localhost:8080/api';
+
+        window.onload = function() {
+            if (localStorage.getItem('userId')) {
+                window.location.href = 'home.html';
+            }
+        };
+
+        document.getElementById('registerForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const alertBox = document.getElementById('alert');
+
+            const body = {
+                fullName: document.getElementById('fullName').value,
+                email: document.getElementById('email').value,
+                password: document.getElementById('password').value,
+                phone: document.getElementById('phone').value,
+                role: document.getElementById('role').value
+            };
+
+            try {
+                const res = await fetch(API + '/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    localStorage.setItem('userId', data.userId);
+                    localStorage.setItem('fullName', data.fullName);
+                    localStorage.setItem('email', data.email);
+                    localStorage.setItem('phone', data.phone);
+                    localStorage.setItem('userRole', data.role);
+
+                    alertBox.className = 'alert alert-success';
+                    alertBox.style.display = 'block';
+                    alertBox.textContent = data.message;
+                    setTimeout(() => window.location.href = 'home.html', 1500);
+                } else {
+                    alertBox.className = 'alert alert-error';
+                    alertBox.style.display = 'block';
+                    alertBox.textContent = data.message;
+                }
+            } catch (err) {
+                alertBox.className = 'alert alert-error';
+                alertBox.style.display = 'block';
+                alertBox.textContent = 'Hitilafu ya mtandao. Hakikisha seva inaendesha.';
+            }
+        });
+    </script>
+</body>
+</html>

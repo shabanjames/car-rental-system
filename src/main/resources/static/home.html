@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nyumbani - Kukodisha Gari Zanzibar</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="navbar">
+        <h1>Kukodisha Gari Zanzibar</h1>
+        <nav>
+            <a href="bookings.html">Uhifadhi Wangu</a>
+            <a href="admin.html" id="adminLink" style="display:none;">Msimamizi</a>
+            <a href="#" id="logoutBtn">Toka</a>
+        </nav>
+    </div>
+
+    <div class="container">
+        <div class="hero">
+            <h2>Karibu, <span id="userName">Mteja</span>!</h2>
+            <p>Chagua gari lako la ndoto na uanze safari yako Zanzibar</p>
+        </div>
+
+        <div id="alert" class="alert"></div>
+        <div id="carsGrid" class="cars-grid"></div>
+    </div>
+
+    <div class="footer">
+        <p>&copy; 2026 Kukodisha Gari Zanzibar. Haki zote zimehifadhiwa.</p>
+    </div>
+
+    <script>
+        const API = 'http://localhost:8080/api';
+
+        window.onload = function() {
+            if (!localStorage.getItem('userId')) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            document.getElementById('userName').textContent = localStorage.getItem('fullName') || 'Mteja';
+
+            if (localStorage.getItem('userRole') === 'ADMIN') {
+                document.getElementById('adminLink').style.display = 'inline';
+            }
+
+            loadCars();
+        };
+
+        document.getElementById('logoutBtn').addEventListener('click', function(e) {
+            e.preventDefault();
+            localStorage.clear();
+            window.location.href = 'login.html';
+        });
+
+        async function loadCars() {
+            const grid = document.getElementById('carsGrid');
+            const alertBox = document.getElementById('alert');
+
+            try {
+                const res = await fetch(API + '/cars');
+                const cars = await res.json();
+
+                if (cars.length === 0) {
+                    grid.innerHTML = '<p style="color:#fff;text-align:center;">Hakuna magari yanayopatikana kwa sasa.</p>';
+                    return;
+                }
+
+                grid.innerHTML = cars.map(car => `
+                    <div class="car-card">
+                        <img src="${car.imageUrl}" alt="${car.name}">
+                        <div class="car-info">
+                            <h3>${car.name}</h3>
+                            <p><strong>Chapa:</strong> ${car.brand}</p>
+                            <p><strong>Aina:</strong> ${car.type}</p>
+                            <p class="price">TZS ${car.pricePerDay.toLocaleString()} / siku</p>
+                            <button class="btn btn-block" onclick="bookCar(${car.id}, '${car.name}', ${car.pricePerDay})">
+                                Hifadhi Sasa
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                alertBox.className = 'alert alert-error';
+                alertBox.style.display = 'block';
+                alertBox.textContent = 'Imeshindwa kupakia magari. Hakikisha seva inaendesha.';
+            }
+        }
+
+        function bookCar(carId, carName, pricePerDay) {
+            sessionStorage.setItem('selectedCar', JSON.stringify({ carId, carName, pricePerDay }));
+            window.location.href = 'checkout.html';
+        }
+    </script>
+</body>
+</html>

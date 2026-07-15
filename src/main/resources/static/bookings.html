@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uhifadhi Wangu - Kukodisha Gari Zanzibar</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="navbar">
+        <h1>Kukodisha Gari Zanzibar</h1>
+        <nav>
+            <a href="home.html">Nyumbani</a>
+            <a href="#" id="logoutBtn">Toka</a>
+        </nav>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <h2>Historia ya Uhifadhi Wangu</h2>
+            <div id="alert" class="alert"></div>
+            <div id="bookingsContainer"></div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>&copy; 2026 Kukodisha Gari Zanzibar. Haki zote zimehifadhiwa.</p>
+    </div>
+
+    <script>
+        const API = 'http://localhost:8080/api';
+
+        window.onload = function() {
+            if (!localStorage.getItem('userId')) {
+                window.location.href = 'login.html';
+                return;
+            }
+            loadBookings();
+        };
+
+        document.getElementById('logoutBtn').addEventListener('click', function(e) {
+            e.preventDefault();
+            localStorage.clear();
+            window.location.href = 'login.html';
+        });
+
+        async function loadBookings() {
+            const container = document.getElementById('bookingsContainer');
+            const alertBox = document.getElementById('alert');
+            const userId = localStorage.getItem('userId');
+
+            try {
+                const res = await fetch(API + '/bookings/user/' + userId);
+                const bookings = await res.json();
+
+                if (bookings.length === 0) {
+                    container.innerHTML = '<p style="text-align:center;color:#6b7c93;">Bado huna uhifadhi wowote. <a href="home.html">Chagua gari sasa</a></p>';
+                    return;
+                }
+
+                container.innerHTML = `
+                    <table class="booking-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>ID Gari</th>
+                                <th>Jina la Mteja</th>
+                                <th>Barua Pepe</th>
+                                <th>Kuchukua</th>
+                                <th>Kurudisha</th>
+                                <th>Dereva</th>
+                                <th>Hali</th>
+                                <th>Jumla</th>
+                                <th>Risiti</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${bookings.map((b, i) => `
+                                <tr>
+                                    <td>${i + 1}</td>
+                                    <td>${b.carId}</td>
+                                    <td>${b.customerName}</td>
+                                    <td>${b.customerEmail}</td>
+                                    <td>${b.pickupDate}</td>
+                                    <td>${b.returnDate}</td>
+                                    <td>${b.withDriver ? 'Ndiyo' : 'Hapana'}</td>
+                                    <td><span class="status-active">Imethibitishwa</span></td>
+                                    <td>TZS ${b.totalAmount.toLocaleString()}</td>
+                                    <td>
+                                        <a href="${API}/receipt/${b.id}" target="_blank" class="btn btn-sm btn-outline">Pakua PDF</a>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+            } catch (err) {
+                alertBox.className = 'alert alert-error';
+                alertBox.style.display = 'block';
+                alertBox.textContent = 'Imeshindwa kupakia historia ya uhifadhi.';
+            }
+        }
+    </script>
+</body>
+</html>

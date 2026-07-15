@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Msimamizi - Kukodisha Gari Zanzibar</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="navbar">
+        <h1>Kukodisha Gari Zanzibar</h1>
+        <nav>
+            <a href="home.html">Nyumbani</a>
+            <a href="bookings.html">Uhifadhi Wangu</a>
+            <a href="#" id="logoutBtn">Toka</a>
+        </nav>
+    </div>
+
+    <div class="container">
+        <div class="hero">
+            <h2>Jopo la Msimamizi</h2>
+            <p>Simamia magari na uhifadhi wa mfumo</p>
+        </div>
+
+        <div id="alert" class="alert"></div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3 id="totalCars">-</h3>
+                <p>Magari Yanayopatikana</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="totalBookings">-</h3>
+                <p>Jumla ya Uhifadhi</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="adminName">-</h3>
+                <p>Msimamizi Anayeingia</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Orodha ya Magari</h2>
+            <div id="carsContainer"></div>
+        </div>
+
+        <div class="card">
+            <h2>Uhifadhi Wote wa Mfumo</h2>
+            <div id="allBookingsContainer">
+                <p style="text-align:center;color:#6b7c93;">Inapakia...</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>&copy; 2026 Kukodisha Gari Zanzibar. Haki zote zimehifadhiwa.</p>
+    </div>
+
+    <script>
+        const API = 'http://localhost:8080/api';
+
+        window.onload = function() {
+            if (!localStorage.getItem('userId')) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            if (localStorage.getItem('userRole') !== 'ADMIN') {
+                window.location.href = 'home.html';
+                return;
+            }
+
+            document.getElementById('adminName').textContent = localStorage.getItem('fullName') || 'Msimamizi';
+            loadAdminData();
+        };
+
+        document.getElementById('logoutBtn').addEventListener('click', function(e) {
+            e.preventDefault();
+            localStorage.clear();
+            window.location.href = 'login.html';
+        });
+
+        async function loadAdminData() {
+            const alertBox = document.getElementById('alert');
+
+            try {
+                const carsRes = await fetch(API + '/cars');
+                const cars = await carsRes.json();
+                document.getElementById('totalCars').textContent = cars.length;
+
+                const carsContainer = document.getElementById('carsContainer');
+                carsContainer.innerHTML = `
+                    <table class="booking-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Jina</th>
+                                <th>Chapa</th>
+                                <th>Aina</th>
+                                <th>Bei/Siku</th>
+                                <th>Hali</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${cars.map(car => `
+                                <tr>
+                                    <td>${car.id}</td>
+                                    <td>${car.name}</td>
+                                    <td>${car.brand}</td>
+                                    <td>${car.type}</td>
+                                    <td>TZS ${car.pricePerDay.toLocaleString()}</td>
+                                    <td><span class="status-active">${car.active ? 'Inapatikana' : 'Haipatikani'}</span></td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+
+                const userId = localStorage.getItem('userId');
+                const bookingsRes = await fetch(API + '/bookings/user/' + userId);
+                const bookings = await bookingsRes.json();
+                document.getElementById('totalBookings').textContent = bookings.length;
+
+                const allBookingsContainer = document.getElementById('allBookingsContainer');
+                if (bookings.length === 0) {
+                    allBookingsContainer.innerHTML = '<p style="text-align:center;color:#6b7c93;">Hakuna uhifadhi katika mfumo bado.</p>';
+                } else {
+                    allBookingsContainer.innerHTML = `
+                        <table class="booking-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>ID Mtumiaji</th>
+                                    <th>ID Gari</th>
+                                    <th>Mteja</th>
+                                    <th>Barua Pepe</th>
+                                    <th>Kuchukua</th>
+                                    <th>Kurudisha</th>
+                                    <th>Dereva</th>
+                                    <th>Jumla</th>
+                                    <th>Risiti</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${bookings.map(b => `
+                                    <tr>
+                                        <td>${b.id}</td>
+                                        <td>${b.userId}</td>
+                                        <td>${b.carId}</td>
+                                        <td>${b.customerName}</td>
+                                        <td>${b.customerEmail}</td>
+                                        <td>${b.pickupDate}</td>
+                                        <td>${b.returnDate}</td>
+                                        <td>${b.withDriver ? 'Ndiyo' : 'Hapana'}</td>
+                                        <td>TZS ${b.totalAmount.toLocaleString()}</td>
+                                        <td>
+                                            <a href="${API}/receipt/${b.id}" target="_blank" class="btn btn-sm btn-outline">PDF</a>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    `;
+                }
+            } catch (err) {
+                alertBox.className = 'alert alert-error';
+                alertBox.style.display = 'block';
+                alertBox.textContent = 'Imeshindwa kupakia data ya msimamizi.';
+            }
+        }
+    </script>
+</body>
+</html>

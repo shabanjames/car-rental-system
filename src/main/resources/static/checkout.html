@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Malipo - Kukodisha Gari Zanzibar</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="navbar">
+        <h1>Kukodisha Gari Zanzibar</h1>
+        <nav>
+            <a href="home.html">Nyumbani</a>
+            <a href="bookings.html">Uhifadhi Wangu</a>
+        </nav>
+    </div>
+
+    <div class="container">
+        <div class="card" style="max-width:600px;margin:2rem auto;">
+            <h2>Maliza Uhifadhi</h2>
+            <p id="carSummary" style="text-align:center;margin-bottom:1.5rem;color:#6b7c93;"></p>
+            <div id="alert" class="alert"></div>
+
+            <form id="checkoutForm">
+                <div class="form-group">
+                    <label for="customerName">Jina la Mteja</label>
+                    <input type="text" id="customerName" required>
+                </div>
+                <div class="form-group">
+                    <label for="customerEmail">Barua Pepe ya Mteja</label>
+                    <input type="email" id="customerEmail" required>
+                </div>
+                <div class="form-group">
+                    <label for="pickupDate">Tarehe ya Kuchukua</label>
+                    <input type="date" id="pickupDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="returnDate">Tarehe ya Kurudisha</label>
+                    <input type="date" id="returnDate" required>
+                </div>
+                <div class="form-group checkbox-group">
+                    <input type="checkbox" id="withDriver">
+                    <label for="withDriver">Nahitaji dereva (+TZS 30,000/siku)</label>
+                </div>
+                <div class="form-group">
+                    <label for="totalAmount">Jumla ya Malipo</label>
+                    <input type="text" id="totalAmount" readonly>
+                </div>
+                <button type="submit" class="btn btn-block">Thibitisha Uhifadhi</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>&copy; 2026 Kukodisha Gari Zanzibar. Haki zote zimehifadhiwa.</p>
+    </div>
+
+    <script>
+        const API = 'http://localhost:8080/api';
+        const DRIVER_FEE = 30000;
+        let selectedCar = null;
+
+        window.onload = function() {
+            if (!localStorage.getItem('userId')) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            selectedCar = JSON.parse(sessionStorage.getItem('selectedCar') || 'null');
+            if (!selectedCar) {
+                window.location.href = 'home.html';
+                return;
+            }
+
+            document.getElementById('customerName').value = localStorage.getItem('fullName') || '';
+            document.getElementById('customerEmail').value = localStorage.getItem('email') || '';
+            document.getElementById('carSummary').textContent =
+                'Gari: ' + selectedCar.carName + ' — TZS ' + selectedCar.pricePerDay.toLocaleString() + ' kwa siku';
+
+            document.getElementById('pickupDate').addEventListener('change', calculateTotal);
+            document.getElementById('returnDate').addEventListener('change', calculateTotal);
+            document.getElementById('withDriver').addEventListener('change', calculateTotal);
+        };
+
+        function calculateTotal() {
+            const pickup = document.getElementById('pickupDate').value;
+            const ret = document.getElementById('returnDate').value;
+            const withDriver = document.getElementById('withDriver').checked;
+
+            if (!pickup || !ret) return;
+
+            const days = Math.ceil((new Date(ret) - new Date(pickup)) / (1000 * 60 * 60 * 24));
+            if (days <= 0) {
+                document.getElementById('totalAmount').value = 'Tarehe si sahihi';
+                return;
+            }
+
+            let total = days * selectedCar.pricePerDay;
+            if (withDriver) total += days * DRIVER_FEE;
+            document.getElementById('totalAmount').value = 'TZS ' + total.toLocaleString() + ' (' + days + ' siku)';
+        }
+
+        document.getElementById('checkoutForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const alertBox = document.getElementById('alert');
+
+            const pickup = document.getElementById('pickupDate').value;
+            const ret = document.getElementById('returnDate').value;
+            const withDriver = document.getElementById('withDriver').checked;
+            const days = Math.ceil((new Date(ret) - new Date(pickup)) / (1000 * 60 * 60 * 24));
+
+            if (days <= 0) {
+                alertBox.className = 'alert alert-error';
+                alertBox.style.display = 'block';
+                alertBox.textContent = 'Tarehe ya kurudisha lazima iwe baada ya tarehe ya kuchukua.';
+                return;
+            }
+
+            let total = days * selectedCar.pricePerDay;
+            if (withDriver) total += days * DRIVER_FEE;
+
+            const body = {
+                userId: parseInt(localStorage.getItem('userId')),
+                carId: selectedCar.carId,
+                customerName: document.getElementById('customerName').value,
+                customerEmail: document.getElementById('customerEmail').value,
+                pickupDate: pickup,
+                returnDate: ret,
+                withDriver: withDriver,
+                totalAmount: total
+            };
+
+            try {
+                const res = await fetch(API + '/book', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    sessionStorage.removeItem('selectedCar');
+                    alertBox.className = 'alert alert-success';
+                    alertBox.style.display = 'block';
+                    alertBox.textContent = data.message;
+                    setTimeout(() => window.location.href = 'bookings.html', 1500);
+                } else {
+                    alertBox.className = 'alert alert-error';
+                    alertBox.style.display = 'block';
+                    alertBox.textContent = data.message;
+                }
+            } catch (err) {
+                alertBox.className = 'alert alert-error';
+                alertBox.style.display = 'block';
+                alertBox.textContent = 'Hitilafu ya mtandao. Jaribu tena.';
+            }
+        });
+    </script>
+</body>
+</html>

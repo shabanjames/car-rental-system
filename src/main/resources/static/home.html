@@ -7,27 +7,51 @@
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <div class="navbar">
-        <h1>Kukodisha Gari Zanzibar</h1>
-        <nav>
-            <a href="bookings.html">Uhifadhi Wangu</a>
-            <a href="admin.html" id="adminLink" style="display:none;">Msimamizi</a>
-            <a href="#" id="logoutBtn">Toka</a>
-        </nav>
-    </div>
+    <div class="page">
+        
+        <header class="site-navbar" role="banner">
+            <div class="site-navbar__inner">
+                <div class="site-navbar__left">
+                    <a class="brand" href="home.html" aria-label="Zanzibar Car Rental">
+                        <span aria-hidden="true">🌴</span>
+                        <span>Zanzibar Car Rental</span>
+                    </a>
+                </div>
 
-    <div class="container">
-        <div class="hero">
-            <h2>Karibu, <span id="userName">Mteja</span>!</h2>
-            <p>Chagua gari lako la ndoto na uanze safari yako Zanzibar</p>
-        </div>
+                <nav class="site-navbar__center" aria-label="K urambazaji">
+                    <a class="site-navbar__link" href="home.html">Mwanzo</a>
+                    <a class="site-navbar__link" href="#">Kuhusu Sisi</a>
+                    <a class="site-navbar__link" href="bookings.html">Ukodishaji Wangu</a>
+                    <a class="site-navbar__link" href="admin.html" id="adminLink" style="display:none;">Sehemu ya Admin</a>
+                </nav>
 
-        <div id="alert" class="alert"></div>
-        <div id="carsGrid" class="cars-grid"></div>
-    </div>
+                <div class="site-navbar__right">
+                    <a class="logout site-navbar__link" href="#" id="logoutBtn">Kitufe cha Logout</a>
+                </div>
+            </div>
+        </header>
 
-    <div class="footer">
-        <p>&copy; 2026 Kukodisha Gari Zanzibar. Haki zote zimehifadhiwa.</p>
+        <main class="site-main">
+            <!-- Hero Intro Section -->
+            <section class="hero-banner" aria-label="Utangulizi wa kampuni">
+                <h2>Karibu Zanzibar Car Rental — Kusafiri kwa Faraja na Uhakika Visiwani</h2>
+                <p>
+                    Gundua uzuri wa visiwa vya marashi ya karafuu ukiwa na usafiri salama na wa kuaminika.
+                    Tunakupa magari mapya, ya kisasa, na ya kifahari kwa ajili ya ziara za fukwe za Nungwi, Stone Town,
+                    na maeneo yote ya ndani ya Unguja. Chagua gari lako bora leo na uanze safari yako kwa amani kabisa!
+                </p>
+            </section>
+
+            <div class="container">
+                <div id="alert" class="alert"></div>
+                <div id="carsGrid" class="cars-grid"></div>
+            </div>
+        </main>
+
+        <!-- Footer Branding Injection -->
+        <footer class="site-footer" role="contentinfo">
+            <p>© 2026 Zanzibar Car Rental. Hati miliki zote zimehifadhiwa. Imesanifiwa na Shaban na Rahma.</p>
+        </footer>
     </div>
 
     <script>
@@ -39,10 +63,8 @@
                 return;
             }
 
-            document.getElementById('userName').textContent = localStorage.getItem('fullName') || 'Mteja';
-
             if (localStorage.getItem('userRole') === 'ADMIN') {
-                document.getElementById('adminLink').style.display = 'inline';
+                document.getElementById('adminLink').style.display = 'inline-flex';
             }
 
             loadCars();
@@ -95,3 +117,4 @@
     </script>
 </body>
 </html>
+

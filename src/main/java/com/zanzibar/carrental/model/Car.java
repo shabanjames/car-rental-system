@@ -15,7 +15,12 @@ public class Car {
     private String type;
     private Double pricePerDay;
     private String imageUrl;
-    private Boolean active = true;
+    private Integer seats;
+
+    @Column(length = 1500)
+    private String description;
+
+    private Boolean available = true;
 
     public Long getId() {
         return id;
@@ -65,11 +70,27 @@ public class Car {
         this.imageUrl = imageUrl;
     }
 
-    public Boolean getActive() {
-        return active;
+    public Integer getSeats() {
+        return seats;
     }
 
-    public void setActive(Boolean active) {
-        this.active = active;
+    public void setSeats(Integer seats) {
+        this.seats = seats;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public Boolean getAvailable() {
+        return available;
+    }
+
+    public void setAvailable(Boolean available) {
+        this.available = available;
     }
 }

@@ -7,8 +7,8 @@ import com.zanzibar.carrental.repository.BookingRepository;
 import com.zanzibar.carrental.repository.CarRepository;
 import com.zanzibar.carrental.repository.UserRepository;
 import com.zanzibar.carrental.service.PdfService;
-import jakarta.annotation.PostConstruct;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -36,37 +36,6 @@ public class CarRentalApiController {
         this.carRepository = carRepository;
         this.bookingRepository = bookingRepository;
         this.pdfService = pdfService;
-    }
-
-    @PostConstruct
-    public void seedCars() {
-        if (carRepository.count() == 0) {
-            Car c1 = new Car();
-            c1.setName("Toyota RAV4");
-            c1.setBrand("Toyota");
-            c1.setType("SUV");
-            c1.setPricePerDay(85000.0);
-            c1.setImageUrl("https://images.unsplash.com/photo-1519641471654-76cefd7ebaba?w=400");
-            c1.setActive(true);
-
-            Car c2 = new Car();
-            c2.setName("Suzuki Swift");
-            c2.setBrand("Suzuki");
-            c2.setType("Hatchback");
-            c2.setPricePerDay(45000.0);
-            c2.setImageUrl("https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=400");
-            c2.setActive(true);
-
-            Car c3 = new Car();
-            c3.setName("Land Cruiser");
-            c3.setBrand("Toyota");
-            c3.setType("4x4");
-            c3.setPricePerDay(150000.0);
-            c3.setImageUrl("https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?w=400");
-            c3.setActive(true);
-
-            carRepository.saveAll(List.of(c1, c2, c3));
-        }
     }
 
     @PostMapping("/auth/register")
@@ -129,7 +98,7 @@ public class CarRentalApiController {
 
     @GetMapping("/cars")
     public List<Car> getCars() {
-        return carRepository.findByActiveTrue();
+        return carRepository.findByAvailableTrue();
     }
 
     @PostMapping("/book")
@@ -163,6 +132,39 @@ public class CarRentalApiController {
         return ResponseEntity.ok(Map.of(
                 "message", "Uhifadhi umefanikiwa.",
                 "bookingId", saved.getId()
+        ));
+    }
+
+    @PostMapping("/cars")
+    public ResponseEntity<?> addCar(@RequestBody Map<String, Object> body) {
+        String name = getString(body, "name");
+        String type = getString(body, "type");
+        Double pricePerDay = getDouble(body, "pricePerDay");
+        Integer capacity = getInteger(body, "capacity");
+        String description = getString(body, "description");
+        String imageUrl = getString(body, "imageUrl");
+
+        if (name == null || type == null || pricePerDay == null || capacity == null
+                || description == null || imageUrl == null || pricePerDay <= 0 || capacity <= 0) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message", "Tafadhali jaza taarifa zote sahihi za gari."));
+        }
+
+        Car car = new Car();
+        car.setName(name);
+        car.setBrand(name.split("\\\\s+")[0]);
+        car.setType(type);
+        car.setPricePerDay(pricePerDay);
+        car.setSeats(capacity);
+        car.setDescription(description);
+        car.setImageUrl(imageUrl);
+        car.setAvailable(true);
+
+        Car savedCar = carRepository.save(car);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                "message", "Gari jipya limesajiliwa kwa mafanikio!",
+                "carId", savedCar.getId()
         ));
     }
 
@@ -214,6 +216,21 @@ public class CarRentalApiController {
         }
         try {
             return Double.parseDouble(value.toString());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private Integer getInteger(Map<String, Object> body, String key) {
+        Object value = body.get(key);
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Number number) {
+            return number.intValue();
+        }
+        try {
+            return Integer.parseInt(value.toString().trim());
         } catch (NumberFormatException e) {
             return null;
         }
